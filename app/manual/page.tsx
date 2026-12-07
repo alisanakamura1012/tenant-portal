@@ -42,7 +42,7 @@ export default async function ManualPage() {
             <article
               key={page}
               id={`p${page}`}
-              className="scroll-mt-4 rounded-lg border border-slate-200 bg-white p-5 shadow-xs target:border-brand-600 target:ring-2 target:ring-brand-200 sm:p-6"
+              className="scroll-mt-18 rounded-lg border border-slate-200 bg-white p-5 shadow-xs target:border-brand-600 target:ring-2 target:ring-brand-200 sm:p-6"
             >
               <h2 className="text-base font-semibold">
                 <span className="mr-2 text-brand-700 tabular-nums">p.{page}</span>

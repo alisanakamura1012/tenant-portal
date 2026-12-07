@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type FormEvent } from "react";
+import { useState } from "react";
 import { detectEmergency, emergencyNumbers } from "@/src/lib/emergency";
+import { Icon } from "../icon-set";
 import { AnswerView, type AskResult } from "./answer-view";
 import { FeedbackButtons } from "./feedback-buttons";
 import { EmergencyNotice, UrgentNotice } from "./phone-notice";
+import { QuestionForm } from "./question-form";
 
 const SLOW_MS = 15_000; // これだけ待っても回答が出なければ、待つのをやめて案内を出す
-const EXAMPLES = ["ゴミはどこに出せばいいですか？", "土曜日も空調は使えますか？", "照明が切れました"];
 
 type State =
   | { status: "empty" }
@@ -46,17 +47,29 @@ function findEmergency(question: string, state: State) {
   return [...new Set([...(detected ?? []), ...emergencyNumbers(state.result.category)])];
 }
 
+// 質問を送った日時（例：12月7日(月) 22:05）
+const formatNow = () =>
+  new Date().toLocaleString("ja-JP", {
+    month: "long",
+    day: "numeric",
+    weekday: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+type Props = { buildingName: string; centerPhone: string | null; initialQuestion: string };
+
 // 質問の欄と、回答の欄
-export function AskPanel({ buildingName, centerPhone }: { buildingName: string; centerPhone: string | null }) {
-  const [draft, setDraft] = useState(""); // 入力中の文
+export function AskPanel({ buildingName, centerPhone, initialQuestion }: Props) {
   const [question, setQuestion] = useState(""); // 送った質問
+  const [sentAt, setSentAt] = useState(""); // 送った日時
   const [state, setState] = useState<State>({ status: "empty" });
-  const textarea = useRef<HTMLTextAreaElement>(null);
   const loading = state.status === "loading";
   const emergency = findEmergency(question, state);
 
   async function send(text: string) {
     setQuestion(text);
+    setSentAt(formatNow());
     setState({ status: "loading" });
     const center = centerPhone ? `管理センター（${centerPhone}）` : "管理センター";
     setState(
@@ -64,76 +77,18 @@ export function AskPanel({ buildingName, centerPhone }: { buildingName: string; 
     );
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = draft.trim();
-    if (!text || loading) return;
-    setDraft("");
-    void send(text);
-  }
-
   return (
     <div className="grid items-start gap-6 min-[960px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
-        <h1 className="text-xl font-semibold">相談する</h1>
-        {/* method="post"：画面のプログラムが動く前に押されても、質問が URL に残らないようにする */}
-        <form method="post" onSubmit={handleSubmit} className="mt-4">
-          <label htmlFor="question" className="sr-only">
-            質問
-          </label>
-          <textarea
-            ref={textarea}
-            id="question"
-            rows={4}
-            required
-            maxLength={500}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder="例：会議室の空調が寒すぎます"
-            aria-describedby="question-hint"
-            className="block w-full resize-y rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base leading-7 placeholder:text-slate-400 focus:border-brand-600"
-          />
-          <p id="question-hint" className="mt-1.5 text-xs text-slate-500">
-            お名前、企業名や電話番号などの個人情報は書かないでください。
-          </p>
-          <div className="mt-4 flex justify-end">
-            <button
-              type="submit"
-              disabled={loading}
-              className="rounded-md bg-brand-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-900 disabled:opacity-80"
-            >
-              送る
-            </button>
-          </div>
-        </form>
-        <div className="mt-5 border-t border-slate-100 pt-4">
-          <h2 className="text-xs font-medium text-slate-500">質問の例</h2>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {EXAMPLES.map((example) => (
-              <li key={example}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDraft(example);
-                    textarea.current?.focus();
-                  }}
-                  className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-left text-sm text-slate-700 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-800"
-                >
-                  {example}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      <QuestionForm initialQuestion={initialQuestion} disabled={loading} onSend={(text) => void send(text)} />
 
       {centerPhone && (
         <section className="order-last rounded-lg border border-slate-200 bg-white p-5 shadow-xs min-[960px]:order-none min-[960px]:col-start-1 min-[960px]:row-start-2">
           <h2 className="text-sm font-semibold">{buildingName} 管理センター</h2>
           <a
             href={`tel:${centerPhone.replaceAll("-", "")}`}
-            className="mt-2 inline-block text-lg font-semibold text-brand-800 tabular-nums underline-offset-2 hover:underline"
+            className="mt-2 inline-flex items-center gap-2 text-lg font-semibold text-brand-800 tabular-nums underline-offset-2 hover:underline"
           >
+            <Icon name="phone" />
             {centerPhone}
           </a>
           <p className="mt-1 text-xs text-slate-500">夜間・休日も同じ番号です。</p>
@@ -146,15 +101,21 @@ export function AskPanel({ buildingName, centerPhone }: { buildingName: string; 
       >
         {state.status === "empty" ? (
           <div className="flex min-h-80 flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-            <h2 className="text-base font-semibold">まだ相談はありません</h2>
+            <span className="grid size-11 place-items-center rounded-full bg-brand-50 text-brand-700">
+              <Icon name="chat" />
+            </span>
+            <h2 className="mt-4 text-base font-semibold">まだ相談はありません</h2>
             <p className="mt-1 text-sm text-slate-500">
               マニュアルに書かれていることなら、夜間や休日でもすぐに分かります。
             </p>
           </div>
         ) : (
-          <p className="ml-auto w-fit max-w-[85%] rounded-lg rounded-br-sm bg-brand-800 px-4 py-2.5 text-base break-words whitespace-pre-wrap text-white">
-            {question}
-          </p>
+          <div className="flex flex-col items-end gap-1">
+            <p className="max-w-[85%] rounded-lg rounded-br-sm bg-brand-800 px-4 py-2.5 text-base break-words whitespace-pre-wrap text-white">
+              {question}
+            </p>
+            <p className="text-xs text-slate-500">{sentAt}</p>
+          </div>
         )}
         {emergency && (
           // key：続けて別の緊急を送ったときも、表示を作り直して、見える位置まで動かす
@@ -165,9 +126,13 @@ export function AskPanel({ buildingName, centerPhone }: { buildingName: string; 
         )}
         {loading && (
           <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs">
-            <p className="text-sm text-slate-600">回答を作っています…</p>
+            <p className="flex items-center gap-2 text-sm text-slate-600">
+              <Icon name="spinner" className="size-5 animate-spin text-brand-700" />
+              回答を作っています…
+            </p>
             <div aria-hidden="true" className="mt-4 space-y-2.5">
               <div className="h-4 w-full animate-pulse rounded bg-slate-100" />
+              <div className="h-4 w-11/12 animate-pulse rounded bg-slate-100" />
               <div className="h-4 w-2/3 animate-pulse rounded bg-slate-100" />
             </div>
           </div>
@@ -182,7 +147,10 @@ export function AskPanel({ buildingName, centerPhone }: { buildingName: string; 
         )}
         {state.status === "failed" && (
           <div className="rounded-lg border border-red-200 bg-red-50 p-5">
-            <p className="text-base leading-7 text-red-800">{state.message}</p>
+            <div className="flex gap-3 text-red-800">
+              <Icon name="alert" className="mt-1 size-5" />
+              <p className="text-base leading-7">{state.message}</p>
+            </div>
             <div className="mt-4 flex justify-end">
               {state.needsLogin ? (
                 <Link
@@ -195,8 +163,9 @@ export function AskPanel({ buildingName, centerPhone }: { buildingName: string; 
                 <button
                   type="button"
                   onClick={() => void send(question)}
-                  className="rounded-md border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-800"
+                  className="inline-flex items-center gap-2 rounded-md border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-800 hover:bg-red-100/40"
                 >
+                  <Icon name="refresh" className="size-4" />
                   もう一度送る
                 </button>
               )}

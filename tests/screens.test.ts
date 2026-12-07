@@ -125,10 +125,13 @@ describe("回答の表示", () => {
     expect(html).toContain("/manual#p3");
   });
 
-  it("根拠がなければ、根拠の欄を出さない", () => {
+  it("根拠がなければ「なし」と出し、マニュアルへのリンクは出さない", () => {
     const result = { ...answer, source_page: null, sources: [] };
+    const html = renderToStaticMarkup(createElement(AnswerView, { result }));
 
-    expect(renderToStaticMarkup(createElement(AnswerView, { result }))).not.toContain("根拠");
+    expect(html).toContain("根拠");
+    expect(html).toContain("なし");
+    expect(html).not.toContain("/manual");
   });
 
   it("AI の回答の中の HTML は、文字として表示する", () => {

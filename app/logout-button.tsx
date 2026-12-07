@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Icon } from "./icon-set";
 
 // ログアウトして、ログインの画面に移る
 export function LogoutButton() {
@@ -20,18 +21,23 @@ export function LogoutButton() {
   }
 
   return (
-    <div className="ml-auto flex items-center gap-3">
+    <div className="flex shrink-0 items-center">
       {failed && (
-        <p role="alert" className="text-sm text-red-800">
+        // 帯の幅が足りなくならないように、帯の下に出す
+        <p
+          role="alert"
+          className="absolute top-full right-4 mt-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+        >
           ログアウトできませんでした。もう一度お試しください。
         </p>
       )}
       <button
         type="button"
         onClick={handleClick}
-        className="shrink-0 rounded-md px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+        className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900"
       >
-        ログアウト
+        <Icon name="logout" />
+        <span className="sr-only sm:not-sr-only">ログアウト</span>
       </button>
     </div>
   );
