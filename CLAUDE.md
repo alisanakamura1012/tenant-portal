@@ -80,6 +80,7 @@
   - src/schemas/session.ts：LoginSchema（POST /api/session の入力）
   - tests/fake-db.ts：createFakeDb()（テスト用の、D1 の代わりのデータベース）
   - src/lib/manual.ts：searchManual(buildingId, question) → ManualPage[]（質問に近いページを、近い順に3つまで。なければ []。ManualPage は { page, title, content }）
+  - src/lib/masking.ts：maskPersonalInfo(text) → { text, replacements }（個人情報を記号に置き換える。AI に送るのと記録するのは text だけ）、restorePersonalInfo(text, replacements)（記号を元の値に戻す。戻した文は保存しない）。決まりは docs/masking.md
 
 ## コードの決まり
 - SQL の値は `getDb().prepare("SELECT ... WHERE building_id = ?").bind(id)` のように `?` で渡す。文字列をつなげて SQL を作らない
