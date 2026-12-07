@@ -60,7 +60,12 @@
   - manual_pages(id INTEGER PRIMARY KEY, building_id INTEGER NOT NULL REFERENCES buildings(id), page INTEGER NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL)
   - faqs(id INTEGER PRIMARY KEY, building_id INTEGER NOT NULL REFERENCES buildings(id), category TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, views INTEGER NOT NULL DEFAULT 0)
   - inquiries(id INTEGER PRIMARY KEY, building_id INTEGER NOT NULL REFERENCES buildings(id), session_id TEXT REFERENCES sessions(id) ON DELETE SET NULL, question TEXT NOT NULL, answer TEXT, urgency TEXT CHECK (urgency IN ('high', 'medium', 'low')), category TEXT, source_page INTEGER, resolved INTEGER CHECK (resolved IN (0, 1)), created_at TEXT NOT NULL DEFAULT (datetime('now')))
-- API と返す形、エラーの code：（Section 4.2 で、api-design のスキルの案を確かめてから書き足す）
+- API と返す形、エラーの code：（くわしくは docs/api.md）
+  - POST /api/session：{ code } → 200 { "ok": true } と Set-Cookie（sid。期限は SESSION_DAYS 日＝1日。端末の目印は Cookie の device_id）。失敗は INVALID_CODE、LOGIN_LOCKED
+  - DELETE /api/session：送るものなし → 204（中身なし。ログインしていなくても 204）
+  - POST /api/ask：{ question }（1〜500文字）→ 200 { answer, urgency, category, source_page, sources } とヘッダー X-Inquiry-Id（inquiries の id）。urgency は high・medium・low、source_page は数か null、sources は [{ page, title, quote }] を2つまで（根拠がなければ []。quote は文字か null）。失敗は INVALID_QUESTION、NOT_LOGGED_IN、INTERNAL_ERROR、LLM_UNAVAILABLE
+  - POST /api/feedback：{ inquiry_id, resolved }（resolved は true か false）→ 204（中身なし）。失敗は INVALID_FEEDBACK、NOT_LOGGED_IN、INQUIRY_NOT_FOUND
+  - エラーの code：INVALID_QUESTION（400。質問が空か、500文字より長い）、INVALID_FEEDBACK（400。送るものの形が違う）、INVALID_CODE（401。コードが違うか、空）、NOT_LOGGED_IN（401。ログインしていないか、24時間たった）、INQUIRY_NOT_FOUND（404。自分のログインで送った質問が見つからない）、LOGIN_LOCKED（429。5回つづけて間違え、15分間ログインできない）、TOO_MANY_REQUESTS（429。質問の回数の上限。取り決めだけで、MVP では作らない）、INTERNAL_ERROR（500。個人情報を伏せる処理の失敗など、思わぬ失敗。どの API でも使う）、LLM_UNAVAILABLE（503。AI が使えないか、回答の形が読み取れない）
 - AI の回答の形：（Section 5.2 で、ai-design のスキルの案を確かめてから書き足す）
 - 関数：（Chapter 6・7 で作った関数を、tdd のスキルが書き足す）
 
