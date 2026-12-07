@@ -79,6 +79,7 @@
   - src/lib/cookies.ts：readCookie(request, name)、buildCookie(name, value, maxAge)
   - src/schemas/session.ts：LoginSchema（POST /api/session の入力）
   - tests/fake-db.ts：createFakeDb()（テスト用の、D1 の代わりのデータベース）
+  - src/lib/manual.ts：searchManual(buildingId, question) → ManualPage[]（質問に近いページを、近い順に3つまで。なければ []。ManualPage は { page, title, content }）
 
 ## コードの決まり
 - SQL の値は `getDb().prepare("SELECT ... WHERE building_id = ?").bind(id)` のように `?` で渡す。文字列をつなげて SQL を作らない
