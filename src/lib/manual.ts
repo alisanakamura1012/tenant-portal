@@ -30,12 +30,18 @@ function extractWords(text: string): Set<string> {
   return new Set([...kanji, ...singleKanji, ...katakana, ...alphabet]);
 }
 
-// そのビルのマニュアルから、質問に近いページを、近い順に3つまで選ぶ。同じ言葉が1つもなければ空
-export async function searchManual(buildingId: number, question: string): Promise<ManualPage[]> {
+// そのビルのマニュアルの全ページを、番号の順に返す
+export async function getManualPages(buildingId: number): Promise<ManualPage[]> {
   const { results } = await getDb()
     .prepare("SELECT page, title, content FROM manual_pages WHERE building_id = ? ORDER BY page")
     .bind(buildingId)
     .all<ManualPage>();
+  return results;
+}
+
+// そのビルのマニュアルから、質問に近いページを、近い順に3つまで選ぶ。同じ言葉が1つもなければ空
+export async function searchManual(buildingId: number, question: string): Promise<ManualPage[]> {
+  const pages = await getManualPages(buildingId);
   const questionWords = [...extractWords(question)];
 
   // 質問と同じ言葉が、本文にあれば1点、題にあればもう1点
@@ -44,7 +50,7 @@ export async function searchManual(buildingId: number, question: string): Promis
     return countMatches(extractWords(content)) + countMatches(extractWords(title));
   };
 
-  return results
+  return pages
     .map((page) => ({ page, score: score(page) }))
     .filter((scored) => scored.score > 0)
     .sort((a, b) => b.score - a.score) // 同じ点なら、ページの順のまま

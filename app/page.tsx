@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/src/lib/session";
-import { LogoutButton } from "./logout-button";
+import { AppHeader } from "./app-header";
 
 export const metadata: Metadata = { title: "ホーム｜テナントポータル" };
 
@@ -13,25 +14,32 @@ export default async function Home() {
 
   return (
     <>
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-14 max-w-6xl items-center px-4 sm:px-6">
-          <p className="text-sm font-semibold tracking-wide">テナントポータル</p>
-          <LogoutButton />
-        </div>
-      </header>
+      <AppHeader buildingName={session.building_name} current="/" />
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
         <h1 className="text-2xl font-semibold tracking-tight">{session.building_name}</h1>
-        {session.center_phone && (
-          <section className="mt-6 max-w-sm rounded-lg border border-slate-200 bg-white p-5 shadow-xs">
-            <h2 className="text-base font-semibold">管理センター</h2>
-            <a
-              href={`tel:${session.center_phone.replaceAll("-", "")}`}
-              className="mt-3 block rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-xl font-semibold tracking-wide text-brand-800 tabular-nums hover:border-brand-200 hover:bg-brand-50"
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-3">
+          <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6 lg:col-span-2">
+            <h2 className="text-lg font-semibold">ビルのことを相談する</h2>
+            <p className="mt-0.5 text-sm text-slate-500">このビルのマニュアルにもとづいて、すぐに回答します。</p>
+            <Link
+              href="/ask"
+              className="mt-5 inline-block rounded-md bg-brand-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-900"
             >
-              {session.center_phone}
-            </a>
+              相談する
+            </Link>
           </section>
-        )}
+          {session.center_phone && (
+            <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs">
+              <h2 className="text-base font-semibold">管理センター</h2>
+              <a
+                href={`tel:${session.center_phone.replaceAll("-", "")}`}
+                className="mt-3 block rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-xl font-semibold tracking-wide text-brand-800 tabular-nums hover:border-brand-200 hover:bg-brand-50"
+              >
+                {session.center_phone}
+              </a>
+            </section>
+          )}
+        </div>
       </main>
     </>
   );
