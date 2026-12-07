@@ -73,7 +73,12 @@
   - category：火災・煙／けが・急病／防犯／安否確認／空調／ゴミ／入退館／水回り／照明／その他 のどれか1つ（「火災・煙」「けが・急病」は、それぞれで1つの値）。値の一覧は CATEGORIES
   - source_page：いちばん関係の深い根拠のページ番号（整数）。sources の1つ目の page と同じ。根拠のページがないときは null（マニュアルに答えがない、ガス・電気・消防設備の操作手順を断る、緊急や急ぎで連絡の案内だけをする）
   - sources：根拠の一覧 [{ page, quote }]。2つまで（超えた分はサーバが外す）。quote は文字か null。source_page が null のときは []。title は AI に書かせず、サーバがデータベースから入れる
-- 関数：（Chapter 6・7 で作った関数を、tdd のスキルが書き足す）
+- 関数：
+  - src/lib/session.ts：hashCode(code)、findBuildingIdByCode(code)、createSession(buildingId) → { sid, maxAge }、getSession(sid) → Session か null（Session は { id, building_id, building_name, center_phone }。期限切れは null）、deleteSession(sid)
+  - src/lib/login-attempts.ts：isLocked(deviceId)、recordFailure(deviceId)（止めることになったら true）、clearFailures(deviceId)
+  - src/lib/cookies.ts：readCookie(request, name)、buildCookie(name, value, maxAge)
+  - src/schemas/session.ts：LoginSchema（POST /api/session の入力）
+  - tests/fake-db.ts：createFakeDb()（テスト用の、D1 の代わりのデータベース）
 
 ## コードの決まり
 - SQL の値は `getDb().prepare("SELECT ... WHERE building_id = ?").bind(id)` のように `?` で渡す。文字列をつなげて SQL を作らない

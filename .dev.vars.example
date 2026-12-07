@@ -2,4 +2,4 @@
 # （.dev.vars は .gitignore に入っているので、GitHub には送られない）
 NEXTJS_ENV=development
 ANTHROPIC_API_KEY=sk-ant-xxxxxxxxxxxx
-SESSION_DAYS=30
+SESSION_DAYS=1
