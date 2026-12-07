@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Answer } from "@/src/schemas/answer";
 
 // POST /api/ask が返す形。根拠には、サーバが入れた題が付く
@@ -5,8 +6,8 @@ export type AskResult = Omit<Answer, "sources"> & {
   sources: { page: number; title: string; quote: string | null }[];
 };
 
-// 回答と根拠の表示
-export function AnswerView({ result }: { result: AskResult }) {
+// 回答と根拠の表示。children は、いちばん下に出すもの（「解決した」のボタンなど）
+export function AnswerView({ result, children }: { result: AskResult; children?: ReactNode }) {
   return (
     <article className="rounded-lg border border-slate-200 bg-white shadow-xs">
       <header className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-5 py-3">
@@ -46,6 +47,7 @@ export function AnswerView({ result }: { result: AskResult }) {
           </ul>
         </div>
       )}
+      {children}
     </article>
   );
 }

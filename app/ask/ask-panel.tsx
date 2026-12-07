@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { detectEmergency, emergencyNumbers } from "@/src/lib/emergency";
 import { AnswerView, type AskResult } from "./answer-view";
+import { FeedbackButtons } from "./feedback-buttons";
 import { EmergencyNotice, UrgentNotice } from "./phone-notice";
 
 const SLOW_MS = 15_000; // これだけ待っても回答が出なければ、待つのをやめて案内を出す
@@ -12,7 +13,7 @@ const EXAMPLES = ["ゴミはどこに出せばいいですか？", "土曜日も
 type State =
   | { status: "empty" }
   | { status: "loading" }
-  | { status: "answered"; result: AskResult }
+  | { status: "answered"; result: AskResult; inquiryId: number }
   | { status: "failed"; message: string; needsLogin: boolean };
 
 // 質問を送り、結果を画面の状態にして返す
@@ -25,7 +26,10 @@ async function sendQuestion(question: string, slowMessage: string): Promise<Stat
       body: JSON.stringify({ question }),
       signal,
     });
-    if (res.ok) return { status: "answered", result: (await res.json()) as AskResult };
+    if (res.ok) {
+      const inquiryId = Number(res.headers.get("X-Inquiry-Id"));
+      return { status: "answered", result: (await res.json()) as AskResult, inquiryId };
+    }
     const body = (await res.json()) as { error: { message: string } };
     return { status: "failed", message: body.error.message, needsLogin: res.status === 401 };
   } catch {
@@ -168,7 +172,14 @@ export function AskPanel({ buildingName, centerPhone }: { buildingName: string; 
             </div>
           </div>
         )}
-        {state.status === "answered" && <AnswerView result={state.result} />}
+        {state.status === "answered" && (
+          <AnswerView result={state.result}>
+            {/* 根拠がない回答（決まった案内の文）には、ボタンを出さない（docs/api.md） */}
+            {state.result.source_page !== null && (
+              <FeedbackButtons key={state.inquiryId} inquiryId={state.inquiryId} centerPhone={centerPhone} />
+            )}
+          </AnswerView>
+        )}
         {state.status === "failed" && (
           <div className="rounded-lg border border-red-200 bg-red-50 p-5">
             <p className="text-base leading-7 text-red-800">{state.message}</p>

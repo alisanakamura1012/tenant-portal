@@ -28,3 +28,18 @@ export async function saveInquiry({ session, question, answer }: Inquiry): Promi
   if (!row) throw new Error("質問を記録できませんでした");
   return row.id;
 }
+
+type Feedback = { session: Session; inquiryId: number; resolved: boolean };
+
+// 解決したかどうかを記録する。もう入っていれば、最初の結果を残す（COALESCE は、空でない最初の値を選ぶ）。
+// 自分のログインで送った質問があれば true、なければ false を返す
+export async function saveFeedback({ session, inquiryId, resolved }: Feedback): Promise<boolean> {
+  const row = await getDb()
+    .prepare(
+      `UPDATE inquiries SET resolved = COALESCE(resolved, ?)
+       WHERE id = ? AND session_id = ? AND building_id = ? RETURNING id`,
+    )
+    .bind(resolved ? 1 : 0, inquiryId, session.id, session.building_id)
+    .first<{ id: number }>();
+  return row !== null;
+}

@@ -88,6 +88,8 @@
   - app/app-header.tsx：AppHeader（ログインのあとの画面で共通の、いちばん上の帯）。app/ask/answer-view.tsx：AnswerView と型 AskResult（回答と根拠の表示）
   - src/lib/emergency.ts：detectEmergency(question) → 緊急なら、あわせて出す番号の一覧（["119"] など。なければ []）、緊急でなければ null（画面とサーバの両方で使う。緊急の言葉を足すときは、ここと tests/emergency.test.ts）、emergencyNumbers(category)（AI の分類から、あわせて出す番号を決める）
   - app/ask/phone-notice.tsx：EmergencyNotice（緊急の大きな電話番号）、UrgentNotice（急ぎの電話番号）
+  - src/lib/inquiries.ts（追加）：saveFeedback({ session, inquiryId, resolved }) → 自分のログインの質問があれば true、なければ false（もう結果が入っていれば、最初の結果を残す）
+  - src/schemas/feedback.ts：FeedbackSchema（POST /api/feedback の入力）。app/ask/feedback-buttons.tsx：FeedbackButtons（「解決した」「解決しなかった」のボタンと、押したあとの案内）
 
 ## コードの決まり
 - SQL の値は `getDb().prepare("SELECT ... WHERE building_id = ?").bind(id)` のように `?` で渡す。文字列をつなげて SQL を作らない
