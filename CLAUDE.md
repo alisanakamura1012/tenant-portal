@@ -66,6 +66,7 @@
   - POST /api/ask：{ question }（1〜500文字）→ 200 { answer, urgency, category, source_page, sources } とヘッダー X-Inquiry-Id（inquiries の id）。urgency は high・medium・low、source_page は数か null、sources は [{ page, title, quote }] を2つまで（根拠がなければ []。quote は文字か null）。失敗は INVALID_QUESTION、NOT_LOGGED_IN、INTERNAL_ERROR、LLM_UNAVAILABLE
   - POST /api/feedback：{ inquiry_id, resolved }（resolved は true か false）→ 204（中身なし）。失敗は INVALID_FEEDBACK、NOT_LOGGED_IN、INQUIRY_NOT_FOUND
   - エラーの code：INVALID_QUESTION（400。質問が空か、500文字より長い）、INVALID_FEEDBACK（400。送るものの形が違う）、INVALID_CODE（401。コードが違うか、空）、NOT_LOGGED_IN（401。ログインしていないか、24時間たった）、INQUIRY_NOT_FOUND（404。自分のログインで送った質問が見つからない）、LOGIN_LOCKED（429。5回つづけて間違え、15分間ログインできない）、TOO_MANY_REQUESTS（429。質問の回数の上限。取り決めだけで、MVP では作らない）、INTERNAL_ERROR（500。個人情報を伏せる処理の失敗など、思わぬ失敗。どの API でも使う）、LLM_UNAVAILABLE（503。AI が使えないか、回答の形が読み取れない）
+- 画面：/login（ログイン）、/（ホーム）、/ask（相談する）、/manual（マニュアル。ログインしたビルの全ページ。p.3 へのリンクは /manual#p3 で、新しいタブで開く。API は作らず、サーバが manual_pages から読む）
 - AI の回答の形：（Section 5.2 で、ai-design のスキルの案を確かめてから書き足す）
 - 関数：（Chapter 6・7 で作った関数を、tdd のスキルが書き足す）
 

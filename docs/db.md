@@ -15,6 +15,7 @@ MVP のストーリーごとに、アプリが覚えておくものを並べま�
 | 1 ログイン | 同じ端末で何回つづけて間違えたか、いつまで止めるか（15分） | login_attempts の failed_count、locked_until |
 | 2 ページを選ぶ | ビルごとのマニュアルの番号、題、本文 | manual_pages の building_id、page、title、content |
 | 3 回答 | 質問と回答（伏せたあとの文）、根拠のページ番号 | inquiries の question、answer、source_page |
+| 3 回答 | マニュアルの画面（/manual）に出す、全ページの番号、題、本文 | manual_pages の building_id、page、title、content（ストーリー2 と同じ。表は変えない） |
 | 4 緊急 | 質問の緊急度と分類、電話番号 | inquiries の urgency、category と、buildings の center_phone |
 | 5 解決したか | 「解決した」「解決しなかった」「押していない」のどれか | inquiries の resolved |
 
@@ -117,6 +118,7 @@ erDiagram
 - **制約（入れてよい値の決まり）**：access_code_hash と device_id は、同じ値を2つ入れない。urgency は high・medium・low だけ、resolved は 0・1 だけ（どちらも空は可）
 - **外部キー（ほかの表の行を指す列）**：building_id は buildings の id、session_id は sessions の id。ログインの行を消すと session_id は空になり、質問は残る
 - **索引（速く探すための目次）**：sessions、manual_pages、faqs、inquiries の building_id と、inquiries の session_id
+- **マニュアルの画面の読み方**：`SELECT page, title, content FROM manual_pages WHERE building_id = ? ORDER BY page`。building_id の索引がもうあるので、新しい列も索引もいらない（0002 のマイグレーションは作らない）
 - **日時**：UTC（日本時間の9時間前）で `YYYY-MM-DD HH:MM:SS` の形にそろえる。形が違うと、期限を正しくくらべられない
 - **解決率**：resolved が 1 の件数 ÷ resolved が 0 か 1 の件数。空は数えない
 - **個人情報**：inquiries の question と answer に入るおそれがある。伏せたあとの文だけを入れ、元の値との対応表は保存しない（docs/masking.md 4章・7章）。伏せきれない名前などが残ることはあるので、ほかのビルには見せない

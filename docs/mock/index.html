@@ -9,8 +9,9 @@
   | ログイン   | /login              | #login           | 1                              |
   | ホーム     | /                   | #home            | 1（ログインのあとの入口）       |
   | 相談する   | /ask                | #ask             | 2（根拠：p.3）、3、4、5         |
+  | マニュアル | /manual（#p3 で p.3） | #manual（#manual-p3） | 3（根拠のページを確かめる） |
 
-  ・アドレスの末尾（#login、#home、#ask）で画面を切り替える。何も付いていないときはログインの画面
+  ・アドレスの末尾（#login、#home、#ask、#manual）で画面を切り替える。何も付いていないときはログインの画面
   ・右下の「状態を切り替える」から、読み込み中・0件・エラー・緊急などの状態を選べる
   ・本物のコードではない。API やデータベースにはつながない
 -->
@@ -45,6 +46,7 @@
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4z"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
@@ -61,7 +63,7 @@
   <symbol id="i-map" viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.5C5 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
 </svg>
 
-<!-- ヘッダー（ホームと相談する画面で共通） -->
+<!-- ヘッダー（ログインのあとの画面で共通） -->
 <header id="app-header" class="sticky top-0 z-20 border-b border-slate-200 bg-white" hidden>
   <div class="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
     <a href="#home" class="flex shrink-0 items-center gap-2.5 rounded-md">
@@ -334,6 +336,40 @@
   </div>
 </section>
 
+<!-- ===================== マニュアル（/manual） ===================== -->
+<section id="manual" data-title="マニュアル" hidden>
+  <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+
+    <!-- 読み込み中 -->
+    <div data-when="loading" role="status" aria-busy="true" aria-label="読み込み中" class="space-y-4">
+      <div class="h-7 w-64 max-w-full animate-pulse rounded bg-slate-200"></div>
+      <div class="h-40 animate-pulse rounded-lg bg-slate-200"></div>
+      <div class="h-40 animate-pulse rounded-lg bg-slate-200"></div>
+    </div>
+
+    <!-- エラー -->
+    <div data-when="error" role="alert" class="mx-auto max-w-md rounded-lg border border-slate-200 bg-white p-8 text-center shadow-xs">
+      <span class="mx-auto grid size-10 place-items-center rounded-full bg-red-50 text-red-700"><svg class="ic"><use href="#i-alert"/></svg></span>
+      <h1 class="mt-4 text-lg font-semibold">マニュアルを読み込めませんでした</h1>
+      <p class="mt-1 text-sm text-slate-500">通信の状態を確かめて、もう一度お試しください。</p>
+      <button type="button" data-set-state="normal" class="mt-5 inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50"><svg class="ic"><use href="#i-refresh"/></svg>再読み込み</button>
+    </div>
+
+    <!-- ふつう -->
+    <div data-when="normal">
+      <h1 class="text-2xl font-semibold tracking-tight">有楽町Aビルディング ご利用ガイド</h1>
+      <div class="mt-6 grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <details class="rounded-lg border border-slate-200 bg-white shadow-xs lg:hidden">
+          <summary class="cursor-pointer px-4 py-3 text-sm font-semibold">目次</summary>
+          <nav aria-label="目次" class="border-t border-slate-100 p-2" data-toc></nav>
+        </details>
+        <nav aria-label="目次" class="sticky top-20 hidden max-h-[calc(100vh-6rem)] overflow-y-auto rounded-lg border border-slate-200 bg-white p-2 shadow-xs lg:block" data-toc></nav>
+        <div id="manual-pages" class="min-w-0 space-y-4"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ===================== 状態を切り替える（見本のための道具） ===================== -->
 <div class="fixed right-4 bottom-4 z-30 flex flex-col items-end gap-2">
   <div id="state-panel" hidden role="dialog" aria-labelledby="state-title" class="w-60 rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
@@ -349,7 +385,7 @@
 </div>
 
 <script>
-  const SCREENS = ["login", "home", "ask"];
+  const SCREENS = ["login", "home", "ask", "manual"];
   const PHONE = '<a href="tel:0300000000" class="font-semibold whitespace-nowrap text-brand-700 underline underline-offset-2">03-0000-0000</a>';
 
   // ===== 相談する画面の回答の見本（有楽町Aビル ご利用ガイドの文にもとづく） =====
@@ -402,6 +438,32 @@
     notfound: { sample: "近くのおすすめのランチの店は？", kind: "notfound" },
   };
 
+  // ===== マニュアルの見本（[ページ番号, 題, 本文]。manual_pages に入る有楽町Aビルの文） =====
+  const MANUAL = [
+    [1,"建物概要","・所在地 東京都千代田区有楽町一丁目(番地非公開)\n・敷地面積 3,551.00m2 (1,074.18坪)\n・建築面積 2,959.00m2 (895.10坪)\n・延床面積 42,159.08m2(12,753.12坪)\n・貸室面積 22,799.80m2(6,896.94坪)\n・主要用途 事務所、店舗、駐車場 他\n・階数 地上11階、地下5階、塔屋階(登記簿上の表示)\n・最高軒高 38.0m (最高部 47.0m)\n・構造 鉄骨鉄筋コンクリート造\n・竣工 1966年5月\n・交通 JR、東京メトロ有楽町線「有楽町駅」徒歩1分\n東京メトロ日比谷線・千代田線・都営地下鉄三田線\n「日比谷駅」徒歩2分"],
+    [2,"開館時間(玄関の開閉時間)","・平 日 8:00~23:00\n・土曜日 8:00~22:30\n・日曜日・祝日 8:00~21:30\n※閉館後の入退館については1階北側通用口をご利用下さい。\n入退館の際はインターホンで係員を呼び出して下さい。\n尚、基準階共用部照明については上記時間以外は一部照明のみ点灯しております。\n※日曜日に3階~11階へ上がられる場合には、一旦地下2階管理室にお立ち寄り頂き、会社名・お名前をご記帳の上、エレベーターをご利用ください。"],
+    [3,"空調時間","<事務所>\n・平 日 9:00~18:00(6~9月は19:00まで)\n・土曜日 9:00~15:00\n・日曜日 なし\n※上記時間以外の空調対応も可能ですが、別途有料となります。\n<店 舗>\n・全曜日 9:00~23:00\n※上記時間以外の空調対応も可能ですが、別途有料となります。\n※オプションとして、水冷式の個別空調(24時間対応可)を設置することも可能ですが、設置に掛かる工事費、下記ランニング費用についてはご賃借人のご負担となります。\n冷却塔使用料(基本料金) 9,999円/月・冷凍トン(消費税別)\n〃 (従量料金) 20円/時間・冷凍トン(消費税別)\nこのほか、年6回程度の定期点検費用が必要となります。"],
+    [4,"駐車場","<駐車料金>\n・時間駐車 30分400円(最初の3.5時間まで)\n3.5時間 ~6時間まで:2,800円均一\n6時間 ~9.5時間まで:2,800円+30分400円\n9.5時間~24時間まで:5,600円均一\n・定期駐車 場所指定無し:月額99,999円(保証金9,999円)\n<高さ制限> 2.1mまで\n<荷捌き所> B2階\n※出入り口閉鎖中の出入庫の際はインターホンで係員を呼び出して下さい。"],
+    [5,"エレベーター","乗用6台、貨物用1台(24時間稼働)\n※重量物・長尺物の運搬、引越等の際は貨物用エレベーターをご利用下さい。"],
+    [6,"トイレ・給湯室","<トイレ> 2~11階 男女各1カ所\n1階 なし\nB1階 男女各2カ所\n<給湯室> 2~11階 各1カ所\n1階 なし\n地下1階 1カ所\n※トイレ・給湯室ともご自由にご利用頂けますが、館内共用部については、2階スモーキングルームを除き禁煙となっておりますのでご注意下さい。\n※トイレ・給湯室については共用でお使い頂いておりますので、私物の放置はお止め下さい。"],
+    [7,"セキュリティ","・24時間、警備員が地下2階管理室に常駐しております\n・室内に別途セキュリティを導入する際は、非常時対応の確認のため、事前に当社宛ご相談下さい。"],
+    [8,"賃貸借室扉","・ビル側にてご用意した鍵をお預けしますので、ご賃借人側にて管理願います。\n・ご退室時には窓、火気等確認の上、施錠して退出願います。\n・鍵の追加複製、取り替えは全て当社にご依頼下さい。\n・万一紛失された際は至急当方までご連絡下さい。"],
+    [9,"全館停電","有楽町Aビルディングでは電気事業法により年1回の点検整備が義務付けられており、\n実施日には全ての電気設備・水道その他設備を停止させて頂きますのでご了承願います。(毎年概ね12月第4土曜日、日曜日を予定)"],
+    [10,"設備点検","・基本空調吹出口、窓際に設置してあるインダクションユニット、自動火災報知器、非常放送設備等のビル基本設備につきましてはご賃借室に入室の上、当方にて定期的に点検作業を実施致しますのでご了承願います。\n※都度事前に「お知らせ」を配布致します。\n・個別空調等お客様のご負担で設置された設備についてはご賃借人側にて定期的にメンテナンスを実施願います。"],
+    [11,"防災関係","1.防火管理者・防災管理者について\n・ご賃借人毎に防火管理者・防災管理者(要講習受講)を選任し、選任届並びに消防計画を消防署宛提出して下さい。併せて各ご賃借人は有楽町Aビルディング共同防火・防災管理協議会に入会して頂きますのでご了承下さい。\n2.消火器について\n・ご賃借室内には消防法により消火器の設置が義務付けられておりますので、ご賃借人側にて消火器を所定の本数設置の上、定期的なメンテナンスをお願い致します。尚、共用部の消火器については当方にて管理致します。\n(当社ではB社をご紹介させて頂いております。)\n3.防火扉・屋内消火栓\n・火災時に使用の妨げとなりますので、付近に物品等置かないようお願い致します。\n4.スローダン(緩降機)\n・非常時の避難器具となりますので付近に物品等置かないようお願い致します。\n尚、定期的(6ヶ月に1度)に当方にて点検作業をさせて頂きます。\n5.避難経路\n・共用廊下・階段については非常時の避難経路となっておりますので、物品等放置されないようご注意下さい。"],
+    [12,"改修工事","・ご賃借室内の改修工事を実施される場合には必ず事前にお打ち合わせ願います。\n・電気・空調・衛生設備並びに建物躯体に係わる工事については、ビル運営上全て当社にて施工させて頂きます。\n・ご賃借人側にて直接手配される工事(内装・通信関係ほか)につきましては作業日の3日前までにA社スペシャル営業管理部まで「作業届」をご提出下さい。また、内装制限等につきましては消防署の承認が必要となりますので、工事中の消防計画の作成、消防検査の手配をお願い致します。\n・騒音・振動・臭気を伴う工事については閉館時間帯(23:00~7:00)の\n作業となります。\n・その他「作業届」裏面記載の注意事項をご確認下さい。"],
+    [13,"搬出入","・大量の物品、重量物・長尺物の搬出入については、作業日の8日前までにA社スペシャル営業管理部まで「作業届」をご提出下さい。\n・作業時間などについては、内容により時間を制限させて頂くことがございますので、予めご相談ください。\n・共用部養生方法・搬出入ルート等についてもお願い事項がございますので、作業届ご提出の際に予めお打ち合わせ願います。"],
+    [14,"室内清掃","・室内清掃は各ご賃借人にて実施願います(当社でも清掃業務を受託しております)。"],
+    [15,"害虫駆除","・共用部については6ヶ月に1度当社にて実施しますが、室内はテナント側にて必ず実施して下さい。"],
+    [16,"ゴミ・廃棄物","1.通常のゴミ\n・ご賃借人側にて清掃業者と別途ご契約頂き、処理願います。尚、当社でも清掃業務を受託しております\n・また、地下2階に塵芥処理室がございますので、直接お持ち下さい。\n2.紙ゴミ(リサイクル)\n・各フロア設置の雑用室(給湯室)にリサイクルボックスを設置しています。但し、リサイクルボックスが小さいので、大量の紙ゴミが発生した場合にはお手数ですが、直接地下2階塵芥処理室までお運び下さい。\n3.ビン・缶、雑介物、弁当容器(空容器)\n・各フロア設置の雑用室(給湯室)にて指定の場所に捨てて下さい。\n4.粗大ゴミ\n・専門の業者を手配願います。\n当社では下記回収業者を紹介させて頂いております。\n回収業者;サンプルサービス(株)"],
+    [17,"郵便物","1.メールボックス\n・メールボックスは地下3階に設置しております(ご入居時にご用意致します)。\n2.ビル内のポスト\n・1階ポストもしくはお近くの郵便局よりお出し下さい。"],
+    [18,"サービス施設","1.スモーキングルーム\n・2階に喫煙コーナーを設けております。共用部は全て禁煙です。\n2.自動販売機\n・地下2階から2階の各共用部及び2階喫煙室に飲料の自動販売機を設けております。\n3.店舗\n・4階にクリニックコーナー(歯科・婦人科・内科・外科・麻酔科・眼科)\n2階・1階・地下1階に飲食店・物販店・理容店などの店舗がございます。"],
+    [19,"管理室","管理室(有楽町Aビルディング地下2階 TEL 03-0000-0000)\n・管理室は地下2階南側にございます。不審者・不審物を見かけた場合、拾得物・遺失物、盗難その他緊急時には管理室宛ご連絡下さい。\n・また、救急車を要請された時には、管理室にも併せてご連絡下さい。"],
+    [20,"コントロールセンター","コントロールセンター(スペシャル設備センター地下4階 TEL 0000-8888)\n・ビル設備の運転・監視を行うメインセンターにて下記サービスを行っております。\n1.照明交換サービス\nご賃借室内の照明が玉切れをおこした場合、ビル基本設備の照明については当方にて無償で交換致します。また、ご賃借人側で個別に設置した照明につきましても、照明球をご用意いただければ当方係員にて取替作業を致します。\n2.空調調整サービス\nご賃借室内の空調について風量調整が必要な場合はセンターまでご連絡下さい。\nその他ビル設備に係わる問題が発生した場合には、ご遠慮なくご相談下さい。"],
+    [21,"非常時のご連絡","・ご入居時および毎年4月に「現況調査票」を配布致しますので、火災等非常時のご連絡先ほか必要事項をご記入の上、ご提出願います。"],
+    [22,"その他","・その他ビル運営上の規則、禁止事項等につきましては有楽町Aビルディング館内細則(ご契約書末尾に添付)をご覧下さい。\n・ビル運営上ご賃借室に入室させて頂くことがございますので予めご了承下さい。緊急時には追ってご報告させて頂きます。\n以 上\n本内容に係わるお問い合わせは、Aプロパティマネジメント株式会社\n(TEL:0000-7777担当 佐藤・鈴木)までお願い致します。"],
+  ];
+
   // 質問の文から、どの回答を出すかを決める（本物のアプリでは AI が決める。見本なので言葉で分ける）
   function classify(text) {
     const t = text.replace(/\s/g, "");
@@ -434,15 +496,21 @@
   const STATES = {
     login: [["normal", "ふつう"], ["loading", "確かめている"], ["error", "コードが違う"], ["locked", "5回間違えた（15分）"], ["expired", "24時間たった"]],
     home: [["normal", "ふつう"], ["loading", "読み込み中"], ["error", "エラー"]],
+    manual: [["normal", "ふつう"], ["loading", "読み込み中"], ["error", "エラー"]],
     ask: [["empty", "ふつう（まだ質問していない）"], ["loading", "回答を作っている"], ["slow", "15秒たっても出ない"], ["error", "送れなかった"],
           ["topic:ac", "回答あり（空調）"], ["topic:notfound", "マニュアルに答えがない"], ["topic:refused", "ガス・電気・消防の操作"],
           ["topic:emergency", "緊急（水漏れ）"], ["topic:emergency119", "緊急（煙・119も）"], ["topic:urgent", "急ぎ（鍵をなくした）"],
           ["solved", "「解決した」を押した"], ["unsolved", "「解決しなかった」を押した"]],
   };
-  const DEFAULT = { login: "normal", home: "normal", ask: "empty" };
+  const DEFAULT = { login: "normal", home: "normal", ask: "empty", manual: "normal" };
   const state = { ...DEFAULT };
   const ask = { question: "", topic: "ac", category: "", time: "" };
-  const screen = () => (SCREENS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "login");
+  // #manual-p3 は、マニュアルの画面の p.3
+  const manualPage = () => Number(location.hash.match(/^#manual-p(\d+)$/)?.[1] ?? 0);
+  const screen = () => {
+    if (manualPage()) return "manual";
+    return SCREENS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "login";
+  };
 
   function nowLabel() {
     const d = new Date();
@@ -514,6 +582,7 @@
             <li class="rounded-md border border-slate-200 bg-slate-50 p-3">
               <p class="flex items-center gap-2 text-sm font-medium text-slate-800"><svg class="ic size-4 text-brand-700"><use href="#i-book"/></svg><span class="tabular-nums">p.${page}</span>${title}</p>
               <blockquote class="mt-1.5 border-l-2 border-slate-300 pl-3 text-sm leading-6 text-slate-600">${quote}</blockquote>
+              <a href="#manual-p${page}" target="_blank" rel="noopener" class="mt-2 inline-flex items-center gap-1.5 rounded-md py-1 text-sm font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900">マニュアルの p.${page} を開く<svg class="ic size-4" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">（新しいタブで開きます）</span></a>
             </li>`).join("");
       const fbBtn = (key, icon, label, pressedCls) => `
               <button type="button" data-feedback="${key}" ${done ? "disabled" : ""} ${st === key ? 'aria-pressed="true"' : ""}
@@ -546,6 +615,27 @@
     document.getElementById("ask-result").innerHTML = html;
   }
 
+  // マニュアルの画面を組み立てる。アドレスで選ばれたページには、枠と「表示中」の印を付ける
+  function renderManual() {
+    const cur = manualPage();
+    const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    document.querySelectorAll("[data-toc]").forEach((nav) => {
+      nav.innerHTML = `<ul>${MANUAL.map(([page, title]) => `
+        <li><a href="#manual-p${page}" ${page === cur ? 'aria-current="location"' : ""} class="flex gap-2 rounded-md px-2.5 py-1.5 text-sm text-slate-700 hover:bg-slate-100 aria-[current=location]:bg-brand-50 aria-[current=location]:font-medium aria-[current=location]:text-brand-800"><span class="w-8 shrink-0 tabular-nums text-slate-500">p.${page}</span>${esc(title)}</a></li>`).join("")}</ul>`;
+    });
+    document.getElementById("manual-pages").innerHTML = MANUAL.map(([page, title, content]) => `
+      <article id="manual-p${page}" tabindex="-1" class="scroll-mt-20 rounded-lg border bg-white p-5 shadow-xs sm:p-6 ${page === cur ? "border-brand-600 ring-2 ring-brand-100" : "border-slate-200"}">
+        <h2 class="flex flex-wrap items-center gap-2 text-base font-semibold"><span class="tabular-nums text-brand-700">p.${page}</span>${esc(title)}${page === cur ? '<span class="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-800">表示中</span>' : ""}</h2>
+        <p class="mt-3 text-base leading-7 break-words whitespace-pre-line text-slate-800">${esc(content)}</p>
+      </article>`).join("");
+  }
+  // 画面が変わったら上に戻す。マニュアルのページが選ばれていれば、そこまで動かす
+  function scrollToStart() {
+    const target = manualPage() && document.getElementById("manual-p" + manualPage());
+    if (target) { target.scrollIntoView(); target.focus({ preventScroll: true }); }
+    else window.scrollTo(0, 0);
+  }
+
   function render() {
     const id = screen();
     for (const s of SCREENS) {
@@ -563,6 +653,7 @@
     document.getElementById("ask-question").textContent = ask.question;
     document.getElementById("ask-time").textContent = ask.time;
     if (["answered", "solved", "unsolved"].includes(state.ask)) renderResult();
+    if (id === "manual") renderManual();
     document.title = document.getElementById(id).dataset.title + "｜テナントポータル";
     renderPanel();
   }
@@ -640,10 +731,11 @@
     state[screen()] = DEFAULT[screen()];
     if (screen() === "ask") ask.question = "";
     render();
-    window.scrollTo(0, 0);
+    scrollToStart();
   });
   render();
-  window.addEventListener("load", () => window.scrollTo(0, 0));
+  // Tailwind が見た目を付け終わってから動かす（先に動かすと、位置がずれる）
+  window.addEventListener("load", () => setTimeout(scrollToStart, 100));
 </script>
 </body>
 </html>
