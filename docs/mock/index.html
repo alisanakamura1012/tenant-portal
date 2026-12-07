@@ -389,7 +389,7 @@
   const PHONE = '<a href="tel:0300000000" class="font-semibold whitespace-nowrap text-brand-700 underline underline-offset-2">03-0000-0000</a>';
 
   // ===== 相談する画面の回答の見本（有楽町Aビル ご利用ガイドの文にもとづく） =====
-  // kind：answer（回答）／notfound（マニュアルに無い）／refused（ガス・電気・消防の操作）
+  // kind：answer（回答）／notfound（マニュアルに無い）／refused（ガス・電気・消防の操作）／callonly（ガス・電気・消防の緊急。電話の案内だけで、根拠は出さない）
   // level：emergency（緊急：大きな電話番号）／urgent（急ぎ：番号を出す）
   const TOPICS = {
     ac: { sample: "土曜日も空調は使えますか？", kind: "answer", category: "空調",
@@ -419,6 +419,7 @@
     emergency: { sample: "天井から水が漏れています", kind: "answer", level: "emergency", category: "水漏れ", calls: [],
       answer: "<p>管理センター（地下2階 管理室）に、すぐに電話してください。管理室には24時間、警備員が常駐しています。</p>",
       sources: [["19", "管理室", "不審者・不審物を見かけた場合、拾得物・遺失物、盗難その他緊急時には管理室宛ご連絡下さい。"], ["7", "セキュリティ", "24時間、警備員が地下2階管理室に常駐しております"]] },
+    emergencyCallOnly: { sample: "ガス漏れのにおいがします", kind: "callonly", level: "emergency", category: "ガス", calls: [] },
     emergency119: { sample: "事務所から煙が出ています", kind: "answer", level: "emergency", category: "火災・煙", calls: [["119", "消防・救急"]],
       answer: "<p>119番に通報し、管理センターにもあわせて連絡してください。避難には、共用廊下と階段を使います。</p>",
       sources: [["19", "管理室", "救急車を要請された時には、管理室にも併せてご連絡下さい。"], ["11", "防災関係", "共用廊下・階段については非常時の避難経路となっておりますので、物品等放置されないようご注意下さい。"]] },
@@ -468,14 +469,17 @@
   function classify(text) {
     const t = text.replace(/\s/g, "");
     const has = (re) => re.test(t);
-    if (has(/煙|火事|火災|燃え|焦げ臭/)) return ["emergency119"];
+    // 「火災報知器」の「火災」だけでは、火事とみなさない
+    if (/煙|火事|火災|燃え|焦げ臭/.test(t.replace(/火災(報知|警報)/g, "$1"))) return ["emergency119"];
     if (has(/けが|怪我|ケガ|急病|倒れ|意識|救急/)) return ["injury"];
     if (has(/不審|侵入|盗難|泥棒|盗まれ|連絡が(と|取)れない/)) return ["emergency110"];
     if (has(/全館停電/)) return ["outage"];
+    // 「ガス漏れ」を水漏れと間違えないように、水漏れより先に見る
+    if (has(/ガス.*(におい|匂い|臭|漏)/)) return ["emergencyCallOnly", "ガス"];
+    if (has(/警報|報知器.*鳴/)) return ["emergencyCallOnly", has(/ガス/) ? "ガス" : "消防設備"];
     if (has(/水漏れ|漏水|漏れ|あふれ|溢れ|逆流/)) return ["emergency", "水漏れ"];
     if (has(/閉じ込め/)) return ["emergency", "閉じ込め"];
-    if (has(/ガス.*(におい|臭)|警報/)) return ["emergency", "ガス・警報"];
-    if (has(/停電/)) return ["emergency", "停電"];
+    if (has(/停電/)) return ["emergencyCallOnly", "停電"];
     if (has(/断水|水が出ない/)) return ["emergency", "断水"];
     if (has(/ブレーカー|分電盤|ガス|消火器|消火栓|スプリンクラー|報知器|コンセント|配線/)) {
       return ["refused", has(/ガス/) ? "ガス" : has(/消火|スプリンクラー|報知器/) ? "消防設備" : "電気"];
@@ -499,7 +503,7 @@
     manual: [["normal", "ふつう"], ["loading", "読み込み中"], ["error", "エラー"]],
     ask: [["empty", "ふつう（まだ質問していない）"], ["loading", "回答を作っている"], ["slow", "15秒たっても出ない"], ["error", "送れなかった"],
           ["topic:ac", "回答あり（空調）"], ["topic:notfound", "マニュアルに答えがない"], ["topic:refused", "ガス・電気・消防の操作"],
-          ["topic:emergency", "緊急（水漏れ）"], ["topic:emergency119", "緊急（煙・119も）"], ["topic:urgent", "急ぎ（鍵をなくした）"],
+          ["topic:emergency", "緊急（水漏れ）"], ["topic:emergencyCallOnly", "緊急（ガスのにおい・電話だけ）"], ["topic:emergency119", "緊急（煙・119も）"], ["topic:urgent", "急ぎ（鍵をなくした）"],
           ["solved", "「解決した」を押した"], ["unsolved", "「解決しなかった」を押した"]],
   };
   const DEFAULT = { login: "normal", home: "normal", ask: "empty", manual: "normal" };
@@ -561,6 +565,12 @@
           <span class="grid size-9 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600"><svg class="ic"><use href="#i-search-x"/></svg></span>
           <p class="text-base leading-7">この質問の答えは、このビルのマニュアルに見つかりませんでした。管理センター（${PHONE}）にお問い合わせください。</p>
         </div>
+      </div>`;
+    } else if (tp.kind === "callonly") {
+      html += `
+      <div class="rounded-lg border border-slate-200 bg-white p-5 shadow-xs">
+        <div class="mb-3 flex flex-wrap gap-2">${chip(ask.category)}</div>
+        <p class="text-base leading-7">すぐに管理センター（${PHONE}）に電話してください。</p>
       </div>`;
     } else if (tp.kind === "refused") {
       html += `
