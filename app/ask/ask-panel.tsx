@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
+import { detectEmergency, emergencyNumbers } from "@/src/lib/emergency";
 import { AnswerView, type AskResult } from "./answer-view";
+import { EmergencyNotice, UrgentNotice } from "./phone-notice";
 
 const SLOW_MS = 15_000; // これだけ待っても回答が出なければ、待つのをやめて案内を出す
 const EXAMPLES = ["ゴミはどこに出せばいいですか？", "土曜日も空調は使えますか？", "照明が切れました"];
@@ -32,6 +34,14 @@ async function sendQuestion(question: string, slowMessage: string): Promise<Stat
   }
 }
 
+// 緊急のときに、管理センターとあわせて出す番号。緊急でなければ null。
+// 送った瞬間は質問の言葉だけで決め、回答が届いたら AI の緊急度と分類も合わせる
+function findEmergency(question: string, state: State) {
+  const detected = detectEmergency(question);
+  if (state.status !== "answered" || state.result.urgency !== "high") return detected;
+  return [...new Set([...(detected ?? []), ...emergencyNumbers(state.result.category)])];
+}
+
 // 質問の欄と、回答の欄
 export function AskPanel({ buildingName, centerPhone }: { buildingName: string; centerPhone: string | null }) {
   const [draft, setDraft] = useState(""); // 入力中の文
@@ -39,6 +49,7 @@ export function AskPanel({ buildingName, centerPhone }: { buildingName: string; 
   const [state, setState] = useState<State>({ status: "empty" });
   const textarea = useRef<HTMLTextAreaElement>(null);
   const loading = state.status === "loading";
+  const emergency = findEmergency(question, state);
 
   async function send(text: string) {
     setQuestion(text);
@@ -140,6 +151,13 @@ export function AskPanel({ buildingName, centerPhone }: { buildingName: string; 
           <p className="ml-auto w-fit max-w-[85%] rounded-lg rounded-br-sm bg-brand-800 px-4 py-2.5 text-base break-words whitespace-pre-wrap text-white">
             {question}
           </p>
+        )}
+        {emergency && (
+          // key：続けて別の緊急を送ったときも、表示を作り直して、見える位置まで動かす
+          <EmergencyNotice key={question} buildingName={buildingName} centerPhone={centerPhone} numbers={emergency} />
+        )}
+        {!emergency && centerPhone && state.status === "answered" && state.result.urgency === "medium" && (
+          <UrgentNotice centerPhone={centerPhone} />
         )}
         {loading && (
           <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs">

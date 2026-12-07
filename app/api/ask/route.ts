@@ -1,4 +1,5 @@
 import { readCookie } from "@/src/lib/cookies";
+import { detectEmergency } from "@/src/lib/emergency";
 import { apiError } from "@/src/lib/errors";
 import { saveInquiry } from "@/src/lib/inquiries";
 import { generateAnswer } from "@/src/lib/llm";
@@ -86,6 +87,9 @@ export async function POST(request: Request): Promise<Response> {
         `ただいま回答を作れません。もう一度お試しいただくか、${center}にお問い合わせください。`,
       );
     }
+
+    // 画面と同じ見分け方で、緊急の言葉があれば、AI の答えにかかわらず high にする（AI には送らないので、伏せる前の文で見る）
+    if (detectEmergency(input.data.question)) generated = { ...generated, urgency: "high" };
 
     const sources = checkSources(generated.sources, pages);
     const answer = {
