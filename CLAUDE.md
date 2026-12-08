@@ -29,7 +29,7 @@
 - `npx tsc --noEmit`：型の確認。`npm run lint`：書き方の確認
 - `npm run preview`：Workers と同じ仕組みで、手元で動かす
 - `npx wrangler d1 migrations apply tenant-portal-db --local`：migrations/ の SQL で、手元の表を作る
-- `npm run seed -- 2026` のあと `npx wrangler d1 execute tenant-portal-db --local --file=seed/seed.sql`：見本のデータ（3つのビル）を入れる。ログインのコードは YURAKU-2026（有楽町Aビル）・OTEMACHI-2026（大手町Aビル）・MARUNOUCHI-2026（丸の内Aビル）。管理者用のコードは YURAKU-ADMIN-2026（有楽町Aビルだけ）
+- `npm run seed -- 2026` のあと `npx wrangler d1 execute tenant-portal-db --local --file=seed/seed.sql`：見本のデータ（3つのビル）を入れる。ログインのコードは YURAKU-2026（有楽町Aビル）・OTEMACHI-2026（大手町Aビル）・MARUNOUCHI-2026（丸の内Aビル）。管理者用のコードは YURAKU-ADMIN-2026（有楽町Aビルだけ。`npm run seed -- 2026 <管理者用の文字>` で別にでき、本番では必ずランダムな英数字12文字にする）
 - `npx wrangler d1 execute tenant-portal-db --local --command "SELECT * FROM buildings"`：手元の表の中身を見る
 - `npm run cf-typegen`：wrangler.jsonc や .dev.vars の名前を変えたら、型（cloudflare-env.d.ts）を作り直す
 

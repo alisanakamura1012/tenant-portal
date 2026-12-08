@@ -1,7 +1,8 @@
-// 使い方：npm run seed -- 2026
+// 使い方：npm run seed -- 2026（管理者用のコードを別にするときは npm run seed -- 2026 <管理者用の文字>）
 // seed/buildings.json の3つのビル（ビルの情報、マニュアル、よくある質問）を入れる SQL を、seed/seed.sql に書き出す。
-// 引数は、ログインのコードの後ろに付ける文字（2026 なら、YURAKU-2026・OTEMACHI-2026・MARUNOUCHI-2026）。
-// admin_code_prefix のあるビルには、管理者用のコード（YURAKU-ADMIN-2026）も付ける。
+// 1つ目の引数は、ログインのコードの後ろに付ける文字（2026 なら、YURAKU-2026・OTEMACHI-2026・MARUNOUCHI-2026）。
+// admin_code_prefix のあるビルには、管理者用のコードも付ける。後ろの文字は2つ目の引数で、書かなければ1つ目と同じ（YURAKU-ADMIN-2026）。
+// 本番では、入居者に当てられないように、2つ目の引数に必ずランダムな英数字12文字を書く。
 // 入れるのは wrangler：npx wrangler d1 execute tenant-portal-db --local --file=seed/seed.sql
 // 同じ名前のビルにもう一度流すと、コードを付け直し、マニュアルとよくある質問を入れ直す。
 //
@@ -27,8 +28,10 @@ type Building = {
 type Page = { page: number; title: string; content: string };
 
 const suffix = process.argv[2];
+// ログインの処理（src/schemas/session.ts）は、入れたコードを大文字にそろえるので、ここでも大文字にする
+const adminSuffix = (process.argv[3] || suffix)?.toUpperCase();
 if (!suffix) {
-  console.error("使い方：npm run seed -- <コードの後ろに付ける文字>（例：npm run seed -- 2026）");
+  console.error("使い方：npm run seed -- <コードの後ろに付ける文字> [管理者用のコードの後ろに付ける文字]（例：npm run seed -- 2026）");
   process.exit(1);
 }
 const { buildings } = JSON.parse(readFileSync("seed/buildings.json", "utf8")) as { buildings: Building[] };
@@ -112,7 +115,7 @@ for (const b of buildings) {
   // コードは、SHA-256 の16進数で保存する（Chapter 6 で作るログインの処理も、同じ方法で比べる）
   const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
   const hash = sha256(code);
-  const adminCode = b.admin_code_prefix && `${b.admin_code_prefix}-${suffix}`;
+  const adminCode = b.admin_code_prefix && `${b.admin_code_prefix}-${adminSuffix}`;
   const name = q(b.name);
   const bid = `(SELECT id FROM buildings WHERE name = ${name})`;
   const pages = await manualPages(b);
@@ -137,3 +140,6 @@ for (const b of buildings) {
 writeFileSync("seed/seed.sql", sql.join("\n") + "\n");
 console.log("seed/seed.sql を作りました");
 for (const r of report) console.log("  " + r);
+if (adminSuffix === suffix.toUpperCase()) {
+  console.log("注意：管理者用のコードの後ろの文字が、入居者用と同じです。本番では npm run seed -- <入居者用> <管理者用> で別にしてください");
+}

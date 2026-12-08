@@ -71,7 +71,7 @@ npm run dev                            # http://localhost:3000
 ```
 
 データベース（D1）は、手元では本物の代わりのものが `.wrangler/state` にできます。
-Section 4.2 で migrations/0001_init.sql を作ったあとで、次のように表とデータを入れます。`npm run seed -- 2026` の 2026 は、ログインのコードの後ろに付く文字です（YURAKU-2026、OTEMACHI-2026、MARUNOUCHI-2026 の3つになります）。
+Section 4.2 で migrations/0001_init.sql を作ったあとで、次のように表とデータを入れます。`npm run seed -- 2026` の 2026 は、ログインのコードの後ろに付く文字です（YURAKU-2026、OTEMACHI-2026、MARUNOUCHI-2026 の3つになります）。有楽町Aビルには、管理者用のコード YURAKU-ADMIN-2026 も付きます。本番では、`npm run seed -- 2026 <ランダムな英数字12文字>` のように2つ目の文字を書いて、管理者用だけを別のコードにします。
 マニュアルは、PDF は1ページ、PowerPoint は1枚のスライド、Word は見出し（■）ごとを1ページとして入れます。
 
 ```sh
