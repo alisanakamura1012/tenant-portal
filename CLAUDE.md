@@ -67,7 +67,7 @@
   - POST /api/ask：{ question }（1〜500文字）→ 200 { answer, urgency, category, source_page, sources } とヘッダー X-Inquiry-Id（inquiries の id）。urgency は high・medium・low、source_page は数か null、sources は [{ page, title, quote }] を2つまで（根拠がなければ []。quote は文字か null）。失敗は INVALID_QUESTION、NOT_LOGGED_IN、INTERNAL_ERROR、LLM_UNAVAILABLE
   - POST /api/feedback：{ inquiry_id, resolved }（resolved は true か false）→ 204（中身なし）。失敗は INVALID_FEEDBACK、NOT_LOGGED_IN、INQUIRY_NOT_FOUND
   - エラーの code：INVALID_QUESTION（400。質問が空か、500文字より長い）、INVALID_FEEDBACK（400。送るものの形が違う）、INVALID_CODE（401。コードが違うか、空）、NOT_LOGGED_IN（401。ログインしていないか、24時間たった）、INQUIRY_NOT_FOUND（404。自分のログインで送った質問が見つからない）、LOGIN_LOCKED（429。5回つづけて間違え、15分間ログインできない）、TOO_MANY_REQUESTS（429。質問の回数の上限。取り決めだけで、MVP では作らない）、INTERNAL_ERROR（500。個人情報を伏せる処理の失敗など、思わぬ失敗。どの API でも使う）、LLM_UNAVAILABLE（503。AI が使えないか、回答の形が読み取れない）
-- 画面：/login（ログイン）、/（ホーム）、/ask（相談する）、/manual（マニュアル。ログインしたビルの全ページ。p.3 へのリンクは /manual#p3 で、新しいタブで開く。API は作らず、サーバが manual_pages から読む）。管理者用は /admin（未解決と解決率）、/admin/resolved（解決済み）、/admin/all（すべて。検索は ?q=）。API は作らず、サーバが inquiries から読む
+- 画面：/login（ログイン）、/（ホーム）、/ask（相談する）、/manual（マニュアル。ログインしたビルの全ページ。p.3 へのリンクは /manual#p3 で、新しいタブで開く。API は作らず、サーバが manual_pages から読む）。管理者用は /admin（未解決と解決率）、/admin/resolved（解決済み）、/admin/all（すべて）で、どれも検索は ?q=。API は作らず、サーバが inquiries から読む
 - AI の回答の形：AnswerSchema と型 Answer（src/schemas/answer.ts。AI への指示は prompts/answer.md）
   - answer：回答の文（空は不可）
   - urgency：high（緊急）・medium（急ぎ）・low（どちらでもない）。値の一覧は URGENCIES
@@ -92,9 +92,9 @@
   - src/lib/inquiries.ts（追加）：saveFeedback({ session, inquiryId, resolved }) → 自分のログインの質問があれば true、なければ false（もう結果が入っていれば、最初の結果を残す）
   - src/schemas/feedback.ts：FeedbackSchema（POST /api/feedback の入力）。app/ask/feedback-buttons.tsx：FeedbackButtons（「解決した」「解決しなかった」のボタンと、押したあとの案内）
   - src/lib/session.ts（追加）：isAdminCode(code)（-ADMIN- を含めば true）、findBuildingIdByAdminCode(code)、createSession(buildingId, role?)（role は "tenant" か "admin"。書かなければ tenant）、getAdminSession(sid) → Session か null（管理者のログインだけ）
-  - src/lib/inquiries.ts（追加）：listInquiries(buildingId) → InquiryRow[]（ビルの質問を、状態を付けて新しい順に。状態 InquiryStatus は 解決した／解決しなかった／該当なし／緊急／未回答。決まりは docs/db.md）、formatResolutionRate(inquiries) → 「60%（3/5）」か「—」
-  - src/schemas/admin.ts：SearchSchema（/admin/all の検索の言葉）
-  - app/admin/require-admin.ts：requireAdmin()（管理者のログインを返す。管理者でなければ /login に移す。管理者用のページは、必ず最初に呼ぶ）。app/admin/inquiry-table.tsx：InquiryTable（質問の一覧の表）。app/app-header.tsx の ADMIN_LINKS（管理者用のタブ）
+  - src/lib/inquiries.ts（追加）：listInquiries(buildingId) → InquiryRow[]（ビルの質問を、状態を付けて新しい順に。状態 InquiryStatus は 解決した／解決しなかった／該当なし／緊急／未回答。決まりは docs/db.md）、formatResolutionRate(inquiries) → 「60%（3/5）」か「—」（検索で絞る前の一覧を渡す）、searchInquiries(inquiries, keyword) → 質問か回答に keyword を含むものだけ
+  - src/schemas/admin.ts：SearchSchema（管理者用の3ページの検索の言葉）
+  - app/admin/require-admin.ts：requireAdmin()（管理者のログインを返す。管理者でなければ /login に移す。管理者用のページは、必ず最初に呼ぶ）。app/admin/inquiry-table.tsx：InquiryTable（質問の一覧の表）。app/admin/search-bar.tsx：SearchBar（3ページで共通の検索バー）。app/app-header.tsx の ADMIN_LINKS（管理者用のタブ）
 
 ## コードの決まり
 - SQL の値は `getDb().prepare("SELECT ... WHERE building_id = ?").bind(id)` のように `?` で渡す。文字列をつなげて SQL を作らない

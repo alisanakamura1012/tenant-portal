@@ -138,7 +138,7 @@
 - **管理者用の画面（/admin、/admin/resolved、/admin/all）**（2026-12-08 決定）：API ではなく、サーバが作る画面
   - 開くたびに、sessions の role が admin で、期限の切れていないログインかを確かめる。違えば /login に移す
   - 質問は、セッションの building_id で絞る。状態と解決率の決まりは docs/db.md
-  - 検索の言葉は /admin/all?q=空調 のように URL で受け取り、質問と回答の全文から探す。「回答の要約」は回答の最初の60文字で、AI は呼ばない
+  - 検索の言葉は、3ページとも /admin?q=空調 のように URL で受け取り、そのページに出す質問の中で、質問と回答の全文から探す。解決率は、検索しても変えない。「回答の要約」は回答の最初の60文字で、AI は呼ばない
 - **POST /api/feedback の順番**：1. 入力を確かめる 2. セッションを確かめる 3. id、session_id、building_id がすべて合う質問を探す 4. resolved が空のときだけ書く。もう入っていれば、最初の結果を残して 204（二重に押しても1件のまま）
 - **もう一度送ったとき**：POST /api/ask は、送るたびに新しい1件になる。ボタンが押されなかった分は、解決率に入らない
 - **入力の確かめ方（Zod）**：question は前後の空白を除いて1〜500文字（src/schemas/ask.ts の AskSchema）。inquiry_id は1以上の整数、resolved は true か false（src/schemas/feedback.ts の FeedbackSchema）

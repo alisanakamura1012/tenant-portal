@@ -57,6 +57,12 @@ export async function listInquiries(buildingId: number): Promise<InquiryRow[]> {
   return results;
 }
 
+// 質問か回答に、keyword を含むものだけを返す。英字の大文字と小文字は区別しない。keyword が空なら、すべて返す
+export function searchInquiries(inquiries: InquiryRow[], keyword: string): InquiryRow[] {
+  const matches = (text: string | null) => text?.toLowerCase().includes(keyword.toLowerCase()) ?? false;
+  return inquiries.filter(({ question, answer }) => matches(question) || matches(answer));
+}
+
 // 解決率 ＝ 解決した ÷（解決した ＋ 解決しなかった ＋ 該当なし）。例：「60%（3/5）」。分母が0なら「—」
 export function formatResolutionRate(inquiries: InquiryRow[]): string {
   const count = (...statuses: InquiryStatus[]) => inquiries.filter((i) => statuses.includes(i.status)).length;
