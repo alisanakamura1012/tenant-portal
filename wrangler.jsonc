@@ -22,6 +22,7 @@
       // 手元（--local）では、.wrangler/state の中に、本物の代わりのデータベースができる
       "binding": "DB",
       "database_name": "tenant-portal-db",
+      "database_id": "396d0714-fc89-4ac1-964b-65640b4cf075",
       // 公開するとき（Section 8.1）に、npx wrangler d1 create で出た database_id をここに足す
     },
   ],
