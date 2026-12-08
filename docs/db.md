@@ -43,6 +43,7 @@ MVP のストーリーごとに、アプリが覚えておくものを並べま�
 | name | ビルの名前 | 有楽町Aビル |
 | access_code_hash | ログインのコードをハッシュにしたもの | 64文字の英数字 |
 | center_phone | 管理センターの電話番号 | 03-0000-0000 |
+| admin_code_hash | 管理者用のコードをハッシュにしたもの。まだないビルは空（0002 で追加） | 64文字の英数字 |
 
 ### sessions（ログイン）
 | 列の名前 | 何を入れるか | 例 |
@@ -51,6 +52,7 @@ MVP のストーリーごとに、アプリが覚えておくものを並べま�
 | building_id | どのビルの人か（buildings の id） | 1 |
 | created_at | ログインした日時 | 2026-12-07 01:00:00 |
 | expires_at | 使えなくなる日時（ログインの24時間後） | 2026-12-08 01:00:00 |
+| role | だれのログインか。tenant＝入居者、admin＝管理者（0002 で追加） | tenant |
 
 ### login_attempts（ログインの失敗）
 | 列の名前 | 何を入れるか | 例 |
@@ -113,14 +115,20 @@ erDiagram
 ## 細かい決まり（今は読まなくてよい）
 - **型**：番号、回数、resolved は INTEGER（整数）、ほかは TEXT（文字）。sessions.id と login_attempts.device_id も TEXT
 - **主キー（1行を見分ける列）**：どの表も id
-- **NULL（空）を許す列**：center_phone、locked_until、session_id、answer、urgency、category、source_page、resolved。ほかは必ず入れる
+- **NULL（空）を許す列**：center_phone、admin_code_hash、locked_until、session_id、answer、urgency、category、source_page、resolved。ほかは必ず入れる
 - **既定の値（書かないときに入る値）**：created_at と updated_at は今の日時、failed_count と views は 0
-- **制約（入れてよい値の決まり）**：access_code_hash と device_id は、同じ値を2つ入れない。urgency は high・medium・low だけ、resolved は 0・1 だけ（どちらも空は可）
+- **制約（入れてよい値の決まり）**：access_code_hash、admin_code_hash、device_id は、同じ値を2つ入れない。role は tenant・admin だけ。urgency は high・medium・low だけ、resolved は 0・1 だけ（どちらも空は可）
 - **外部キー（ほかの表の行を指す列）**：building_id は buildings の id、session_id は sessions の id。ログインの行を消すと session_id は空になり、質問は残る
 - **索引（速く探すための目次）**：sessions、manual_pages、faqs、inquiries の building_id と、inquiries の session_id
-- **マニュアルの画面の読み方**：`SELECT page, title, content FROM manual_pages WHERE building_id = ? ORDER BY page`。building_id の索引がもうあるので、新しい列も索引もいらない（0002 のマイグレーションは作らない）
+- **マニュアルの画面の読み方**：`SELECT page, title, content FROM manual_pages WHERE building_id = ? ORDER BY page`。building_id の索引がもうあるので、新しい列も索引もいらない（この画面のためのマイグレーションは作らない）
 - **日時**：UTC（日本時間の9時間前）で `YYYY-MM-DD HH:MM:SS` の形にそろえる。形が違うと、期限を正しくくらべられない
-- **解決率**：resolved が 1 の件数 ÷ resolved が 0 か 1 の件数。空は数えない
+- **質問の状態**（2026-12-08 決定）：列には入れず、読むときに決める。上から順に、最初に当てはまるもの
+  1. 緊急：urgency が high（ボタンが押されていても緊急）
+  2. 解決した：resolved が 1
+  3. 解決しなかった：resolved が 0
+  4. 該当なし：answer があり、source_page が空（マニュアルに根拠がない。ガス・電気・消防設備の操作を断ったものも入る）
+  5. 未回答：残り（ボタンが押されていないか、AI が回答を作れなかった）
+- **解決率**（2026-12-08 変更）：「解決した」÷（「解決した」＋「解決しなかった」＋「該当なし」）。緊急と未回答は数えない。分母が0なら「—」
 - **個人情報**：inquiries の question と answer に入るおそれがある。伏せたあとの文だけを入れ、元の値との対応表は保存しない（docs/masking.md 4章・7章）。伏せきれない名前などが残ることはあるので、ほかのビルには見せない
 - **コード**：そのまま保存せず、SHA-256 のハッシュにして access_code_hash に入れる
 

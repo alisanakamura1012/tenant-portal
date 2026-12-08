@@ -2,7 +2,13 @@ import { z } from "zod";
 import { buildCookie, readCookie } from "@/src/lib/cookies";
 import { apiError } from "@/src/lib/errors";
 import { clearFailures, isLocked, recordFailure } from "@/src/lib/login-attempts";
-import { createSession, deleteSession, findBuildingIdByCode } from "@/src/lib/session";
+import {
+  createSession,
+  deleteSession,
+  findBuildingIdByAdminCode,
+  findBuildingIdByCode,
+  isAdminCode,
+} from "@/src/lib/session";
 import { LoginSchema } from "@/src/schemas/session";
 
 const DEVICE_MAX_AGE = 365 * 24 * 60 * 60; // 端末の目印の期限（1年）
@@ -22,7 +28,9 @@ export async function POST(request: Request): Promise<Response> {
     const input = LoginSchema.safeParse(await request.json().catch(() => null));
     if (!input.success) return invalidCode();
 
-    const buildingId = await findBuildingIdByCode(input.data.code);
+    const { code } = input.data;
+    const isAdmin = isAdminCode(code);
+    const buildingId = await (isAdmin ? findBuildingIdByAdminCode(code) : findBuildingIdByCode(code));
     if (buildingId === null) {
       const deviceId = device.success ? device.data : crypto.randomUUID();
       const res = (await recordFailure(deviceId)) ? loginLocked() : invalidCode();
@@ -31,8 +39,10 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     if (device.success) await clearFailures(device.data);
-    const { sid, maxAge } = await createSession(buildingId);
-    return Response.json({ ok: true }, { headers: { "Set-Cookie": buildCookie("sid", sid, maxAge) } });
+    const { sid, maxAge } = await createSession(buildingId, isAdmin ? "admin" : "tenant");
+    // role は、画面が行き先を決めるためのもの。見てよいかどうかは、ページを開くたびにサーバが確かめる
+    const body = isAdmin ? { ok: true, role: "admin" } : { ok: true };
+    return Response.json(body, { headers: { "Set-Cookie": buildCookie("sid", sid, maxAge) } });
   } catch (error) {
     console.error("ログインの処理に失敗しました", error);
     return apiError(500, "INTERNAL_ERROR", "ログインできませんでした。時間をおいて、もう一度お試しください。");

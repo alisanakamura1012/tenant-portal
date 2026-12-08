@@ -1,6 +1,7 @@
 // 使い方：npm run seed -- 2026
 // seed/buildings.json の3つのビル（ビルの情報、マニュアル、よくある質問）を入れる SQL を、seed/seed.sql に書き出す。
 // 引数は、ログインのコードの後ろに付ける文字（2026 なら、YURAKU-2026・OTEMACHI-2026・MARUNOUCHI-2026）。
+// admin_code_prefix のあるビルには、管理者用のコード（YURAKU-ADMIN-2026）も付ける。
 // 入れるのは wrangler：npx wrangler d1 execute tenant-portal-db --local --file=seed/seed.sql
 // 同じ名前のビルにもう一度流すと、コードを付け直し、マニュアルとよくある質問を入れ直す。
 //
@@ -17,6 +18,7 @@ import { extractText, getDocumentProxy } from "unpdf";
 type Building = {
   name: string;
   code_prefix: string;
+  admin_code_prefix?: string; // 管理者用のコードの前の部分。書いたビルだけに、管理者用のコードを付ける
   center_phone: string;
   manual: string;
   replace: [string, string][];
@@ -108,13 +110,16 @@ const report: string[] = [];
 for (const b of buildings) {
   const code = `${b.code_prefix}-${suffix}`;
   // コードは、SHA-256 の16進数で保存する（Chapter 6 で作るログインの処理も、同じ方法で比べる）
-  const hash = createHash("sha256").update(code).digest("hex");
+  const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+  const hash = sha256(code);
+  const adminCode = b.admin_code_prefix && `${b.admin_code_prefix}-${suffix}`;
   const name = q(b.name);
   const bid = `(SELECT id FROM buildings WHERE name = ${name})`;
   const pages = await manualPages(b);
   sql.push(
     `INSERT INTO buildings (name, access_code_hash, center_phone) SELECT ${name}, ${q(hash)}, ${q(b.center_phone)} WHERE NOT EXISTS (SELECT 1 FROM buildings WHERE name = ${name});`,
     `UPDATE buildings SET access_code_hash = ${q(hash)}, center_phone = ${q(b.center_phone)} WHERE name = ${name};`,
+    ...(adminCode ? [`UPDATE buildings SET admin_code_hash = ${q(sha256(adminCode))} WHERE name = ${name};`] : []),
     `DELETE FROM manual_pages WHERE building_id = ${bid};`,
     `DELETE FROM faqs WHERE building_id = ${bid};`,
     ...pages.map(
@@ -126,7 +131,7 @@ for (const b of buildings) {
         `INSERT INTO faqs (building_id, category, question, answer) VALUES (${bid}, ${q(f.category)}, ${q(f.question)}, ${q(f.answer)});`,
     ),
   );
-  report.push(`${b.name}（${code}）：マニュアル ${pages.length} ページ、よくある質問 ${b.faqs.length} 件`);
+  report.push(`${b.name}（${code}${adminCode ? `、管理者用 ${adminCode}` : ""}）：マニュアル ${pages.length} ページ、よくある質問 ${b.faqs.length} 件`);
 }
 
 writeFileSync("seed/seed.sql", sql.join("\n") + "\n");

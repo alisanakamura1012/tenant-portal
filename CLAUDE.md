@@ -29,7 +29,7 @@
 - `npx tsc --noEmit`：型の確認。`npm run lint`：書き方の確認
 - `npm run preview`：Workers と同じ仕組みで、手元で動かす
 - `npx wrangler d1 migrations apply tenant-portal-db --local`：migrations/ の SQL で、手元の表を作る
-- `npm run seed -- 2026` のあと `npx wrangler d1 execute tenant-portal-db --local --file=seed/seed.sql`：見本のデータ（3つのビル）を入れる。ログインのコードは YURAKU-2026（有楽町Aビル）・OTEMACHI-2026（大手町Aビル）・MARUNOUCHI-2026（丸の内Aビル）
+- `npm run seed -- 2026` のあと `npx wrangler d1 execute tenant-portal-db --local --file=seed/seed.sql`：見本のデータ（3つのビル）を入れる。ログインのコードは YURAKU-2026（有楽町Aビル）・OTEMACHI-2026（大手町Aビル）・MARUNOUCHI-2026（丸の内Aビル）。管理者用のコードは YURAKU-ADMIN-2026（有楽町Aビルだけ）
 - `npx wrangler d1 execute tenant-portal-db --local --command "SELECT * FROM buildings"`：手元の表の中身を見る
 - `npm run cf-typegen`：wrangler.jsonc や .dev.vars の名前を変えたら、型（cloudflare-env.d.ts）を作り直す
 
@@ -54,19 +54,19 @@
 ## 決めた名前（自分で書き足す）
 ここは、設計で決めた名前を書き足していく場所です。書いた名前は、そのあとの Claude Code の作業で、毎回そのとおりに使われます。
 - テーブルと列：（くわしくは docs/db.md）
-  - buildings(id INTEGER PRIMARY KEY, name TEXT NOT NULL, access_code_hash TEXT NOT NULL UNIQUE, center_phone TEXT)
-  - sessions(id TEXT NOT NULL PRIMARY KEY, building_id INTEGER NOT NULL REFERENCES buildings(id), created_at TEXT NOT NULL DEFAULT (datetime('now')), expires_at TEXT NOT NULL)
+  - buildings(id INTEGER PRIMARY KEY, name TEXT NOT NULL, access_code_hash TEXT NOT NULL UNIQUE, center_phone TEXT, admin_code_hash TEXT)（admin_code_hash は同じ値を2つ入れない）
+  - sessions(id TEXT NOT NULL PRIMARY KEY, building_id INTEGER NOT NULL REFERENCES buildings(id), created_at TEXT NOT NULL DEFAULT (datetime('now')), expires_at TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'tenant' CHECK (role IN ('tenant', 'admin')))
   - login_attempts(id INTEGER PRIMARY KEY, device_id TEXT NOT NULL UNIQUE, failed_count INTEGER NOT NULL DEFAULT 0, locked_until TEXT, updated_at TEXT NOT NULL DEFAULT (datetime('now')))
   - manual_pages(id INTEGER PRIMARY KEY, building_id INTEGER NOT NULL REFERENCES buildings(id), page INTEGER NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL)
   - faqs(id INTEGER PRIMARY KEY, building_id INTEGER NOT NULL REFERENCES buildings(id), category TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, views INTEGER NOT NULL DEFAULT 0)
   - inquiries(id INTEGER PRIMARY KEY, building_id INTEGER NOT NULL REFERENCES buildings(id), session_id TEXT REFERENCES sessions(id) ON DELETE SET NULL, question TEXT NOT NULL, answer TEXT, urgency TEXT CHECK (urgency IN ('high', 'medium', 'low')), category TEXT, source_page INTEGER, resolved INTEGER CHECK (resolved IN (0, 1)), created_at TEXT NOT NULL DEFAULT (datetime('now')))
 - API と返す形、エラーの code：（くわしくは docs/api.md）
-  - POST /api/session：{ code } → 200 { "ok": true } と Set-Cookie（sid。期限は SESSION_DAYS 日＝1日。端末の目印は Cookie の device_id）。失敗は INVALID_CODE、LOGIN_LOCKED
+  - POST /api/session：{ code } → 200 { "ok": true } と Set-Cookie（sid。期限は SESSION_DAYS 日＝1日。端末の目印は Cookie の device_id）。管理者用のコードなら { "ok": true, "role": "admin" }。失敗は INVALID_CODE、LOGIN_LOCKED
   - DELETE /api/session：送るものなし → 204（中身なし。ログインしていなくても 204）
   - POST /api/ask：{ question }（1〜500文字）→ 200 { answer, urgency, category, source_page, sources } とヘッダー X-Inquiry-Id（inquiries の id）。urgency は high・medium・low、source_page は数か null、sources は [{ page, title, quote }] を2つまで（根拠がなければ []。quote は文字か null）。失敗は INVALID_QUESTION、NOT_LOGGED_IN、INTERNAL_ERROR、LLM_UNAVAILABLE
   - POST /api/feedback：{ inquiry_id, resolved }（resolved は true か false）→ 204（中身なし）。失敗は INVALID_FEEDBACK、NOT_LOGGED_IN、INQUIRY_NOT_FOUND
   - エラーの code：INVALID_QUESTION（400。質問が空か、500文字より長い）、INVALID_FEEDBACK（400。送るものの形が違う）、INVALID_CODE（401。コードが違うか、空）、NOT_LOGGED_IN（401。ログインしていないか、24時間たった）、INQUIRY_NOT_FOUND（404。自分のログインで送った質問が見つからない）、LOGIN_LOCKED（429。5回つづけて間違え、15分間ログインできない）、TOO_MANY_REQUESTS（429。質問の回数の上限。取り決めだけで、MVP では作らない）、INTERNAL_ERROR（500。個人情報を伏せる処理の失敗など、思わぬ失敗。どの API でも使う）、LLM_UNAVAILABLE（503。AI が使えないか、回答の形が読み取れない）
-- 画面：/login（ログイン）、/（ホーム）、/ask（相談する）、/manual（マニュアル。ログインしたビルの全ページ。p.3 へのリンクは /manual#p3 で、新しいタブで開く。API は作らず、サーバが manual_pages から読む）
+- 画面：/login（ログイン）、/（ホーム）、/ask（相談する）、/manual（マニュアル。ログインしたビルの全ページ。p.3 へのリンクは /manual#p3 で、新しいタブで開く。API は作らず、サーバが manual_pages から読む）。管理者用は /admin（未解決と解決率）、/admin/resolved（解決済み）、/admin/all（すべて。検索は ?q=）。API は作らず、サーバが inquiries から読む
 - AI の回答の形：AnswerSchema と型 Answer（src/schemas/answer.ts。AI への指示は prompts/answer.md）
   - answer：回答の文（空は不可）
   - urgency：high（緊急）・medium（急ぎ）・low（どちらでもない）。値の一覧は URGENCIES
@@ -90,6 +90,10 @@
   - app/ask/phone-notice.tsx：EmergencyNotice（緊急の大きな電話番号）、UrgentNotice（急ぎの電話番号）
   - src/lib/inquiries.ts（追加）：saveFeedback({ session, inquiryId, resolved }) → 自分のログインの質問があれば true、なければ false（もう結果が入っていれば、最初の結果を残す）
   - src/schemas/feedback.ts：FeedbackSchema（POST /api/feedback の入力）。app/ask/feedback-buttons.tsx：FeedbackButtons（「解決した」「解決しなかった」のボタンと、押したあとの案内）
+  - src/lib/session.ts（追加）：isAdminCode(code)（-ADMIN- を含めば true）、findBuildingIdByAdminCode(code)、createSession(buildingId, role?)（role は "tenant" か "admin"。書かなければ tenant）、getAdminSession(sid) → Session か null（管理者のログインだけ）
+  - src/lib/inquiries.ts（追加）：listInquiries(buildingId) → InquiryRow[]（ビルの質問を、状態を付けて新しい順に。状態 InquiryStatus は 解決した／解決しなかった／該当なし／緊急／未回答。決まりは docs/db.md）、formatResolutionRate(inquiries) → 「60%（3/5）」か「—」
+  - src/schemas/admin.ts：SearchSchema（/admin/all の検索の言葉）
+  - app/admin/require-admin.ts：requireAdmin()（管理者のログインを返す。管理者でなければ /login に移す。管理者用のページは、必ず最初に呼ぶ）。app/admin/inquiry-table.tsx：InquiryTable（質問の一覧の表）。app/app-header.tsx の ADMIN_LINKS（管理者用のタブ）
 
 ## コードの決まり
 - SQL の値は `getDb().prepare("SELECT ... WHERE building_id = ?").bind(id)` のように `?` で渡す。文字列をつなげて SQL を作らない

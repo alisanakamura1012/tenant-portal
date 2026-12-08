@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Icon } from "../icon-set";
 
-// コードを送り、ログインできたらホームに移る。できなければ、API が返した文言を出す
+// コードを送り、ログインできたらホーム（管理者は、管理者用のページ）に移る。できなければ、API が返した文言を出す
 export function LoginForm() {
   const router = useRouter();
   const [message, setMessage] = useState("");
@@ -23,7 +23,8 @@ export function LoginForm() {
         body: JSON.stringify({ code }),
       });
       if (res.ok) {
-        router.replace("/");
+        const { role } = (await res.json()) as { role?: "admin" };
+        router.replace(role === "admin" ? "/admin" : "/");
         router.refresh(); // 前に開いた画面の控えを使わず、いまのログインで作り直す
         return;
       }
