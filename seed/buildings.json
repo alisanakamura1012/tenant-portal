@@ -3,7 +3,6 @@
     {
       "name": "有楽町Aビル",
       "code_prefix": "YURAKU",
-      "admin_code_prefix": "YURAKU-ADMIN",
       "center_phone": "03-0000-0000",
       "manual": "seed/manuals/yurakucho-a.docx",
       "replace": [

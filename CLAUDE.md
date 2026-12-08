@@ -29,7 +29,8 @@
 - `npx tsc --noEmit`：型の確認。`npm run lint`：書き方の確認
 - `npm run preview`：Workers と同じ仕組みで、手元で動かす
 - `npx wrangler d1 migrations apply tenant-portal-db --local`：migrations/ の SQL で、手元の表を作る
-- `npm run seed -- 2026` のあと `npx wrangler d1 execute tenant-portal-db --local --file=seed/seed.sql`：見本のデータ（3つのビル）を入れる。ログインのコードは YURAKU-2026（有楽町Aビル）・OTEMACHI-2026（大手町Aビル）・MARUNOUCHI-2026（丸の内Aビル）。管理者用のコードは YURAKU-ADMIN-2026（有楽町Aビルだけ。`npm run seed -- 2026 <管理者用の文字>` で別にでき、本番では必ずランダムな英数字12文字にする）
+- `npm run seed -- 2026` のあと `npx wrangler d1 execute tenant-portal-db --local --file=seed/seed.sql`：見本のデータ（3つのビル）を入れる。ログインのコードは YURAKU-2026（有楽町Aビル）・OTEMACHI-2026（大手町Aビル）・MARUNOUCHI-2026（丸の内Aビル）。管理者用のコードは YURAKU-ADMIN-2026・OTEMACHI-ADMIN-2026・MARUNOUCHI-ADMIN-2026（`npm run seed -- 2026 <管理者用の文字>` で別にできる）
+- `npm run admin-code -- 決めた文字` のあと `npx wrangler d1 execute tenant-portal-db --local --file=seed/admin-code.sql`（本番は `--remote`）：3つのビルの管理者用のコードだけを変える。決めた文字は秘密の値なので、会話、コード、コミットに出さない。本番では12文字以上にする
 - `npx wrangler d1 execute tenant-portal-db --local --command "SELECT * FROM buildings"`：手元の表の中身を見る
 - `npm run cf-typegen`：wrangler.jsonc や .dev.vars の名前を変えたら、型（cloudflare-env.d.ts）を作り直す
 

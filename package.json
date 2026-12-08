@@ -12,6 +12,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "seed": "node scripts/seed.mts",
+    "admin-code": "node scripts/admin-code.mts",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
